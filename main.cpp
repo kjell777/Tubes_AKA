@@ -13,7 +13,7 @@ saat seluruh karakter string target ditemukan atau terjadi ketidakcocokan.
 /* dipisah menjadi 2 fungsi agar alur gampang dicerna :)*/
 
 int cocok(const string &T, const string &P, int i, int j) {
-    /*j = banyaknya char yg cocok, i = indeks start perbandingan charnya
+    /*j = banyaknya char yg cocok/char yg lagi dibandingin, i = indeks start perbandingan charnya
       T = baris dataset yg lagi diakses, P = string/kumpulan char yg dicari */
     if (j == (int)P.size()) { //kalo banyak char yg udah cocok = banyak indeks P (ygdicari)
         return 1; //ketemu, return 1
