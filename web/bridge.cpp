@@ -2,7 +2,7 @@
 //
 // File ini TIDAK mengubah main.cpp maupun iteratif.cpp. Keduanya di-#include
 // apa adanya, jadi yang dijalankan di browser adalah fungsi asli:
-//   - NaiveStringMatching(T, P, i, j)   -> rekursif  (main.cpp)
+//   - hitung(T, P, 0, 0)                -> rekursif  (main.cpp, memakai cocok())
 //   - NaiveStringMatchingIter(T, P)     -> iteratif  (iteratif.cpp)
 //
 // main() milik main.cpp diganti nama sementara lewat #define supaya tidak
@@ -23,8 +23,10 @@ static vector<string> semuaBaris;
 static double waktuRataMs = 0;
 static int jumlahUlang = 0;
 
-// Batas kedalaman rekursi. Satu baris sepanjang n dengan pola sepanjang m
-// butuh paling banyak (n - m + 1) * (m + 1) + 1 panggilan bertumpuk.
+// Batas kedalaman rekursi. Untuk satu baris sepanjang n dan pola sepanjang m,
+// hitung() memanggil dirinya sekali per posisi i (n - m + 2 panggilan) dan di
+// ujungnya cocok() menumpuk paling banyak m + 1 panggilan lagi, jadi totalnya
+// paling banyak n + 3 panggilan bertumpuk.
 // Browser (terutama di HP) punya stack terbatas: di Chrome/Node crash sekitar
 // 15.000 panggilan, jadi diberi jarak aman. Baris yang melebihi batas ini
 // ditolak untuk mode rekursif alih-alih membuat halaman crash.
@@ -56,7 +58,7 @@ double kedalamanTerburuk(int m, int nBaris) {
     long long terburuk = 0;
     for (int k = 0; k < nBaris && k < (int)semuaBaris.size(); k++) {
         long long n = semuaBaris[k].length();
-        long long d = (n >= m) ? (n - m + 1) * (m + 1) + 1 : 1;
+        long long d = (n >= m) ? (n - m + 2) + (m + 1) : 1;
         if (d > terburuk) terburuk = d;
     }
     return (double)terburuk;
@@ -83,7 +85,7 @@ double jalankan(int mode, const char* pola, int nBaris, double minMs) {
     do {
         total = 0;
         for (int k = 0; k < nBaris; k++) {
-            if (mode == 0) total = total + NaiveStringMatching(semuaBaris[k], P, 0, 0);
+            if (mode == 0) total = total + hitung(semuaBaris[k], P, 0, 0);
             else           total = total + NaiveStringMatchingIter(semuaBaris[k], P);
         }
         ulang++;

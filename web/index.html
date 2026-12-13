@@ -135,9 +135,9 @@ th{font-weight:600;color:var(--muted)}
 <footer class="band how">
   <div class="wrap">
     <h3 style="font-size:20px;margin-bottom:12px;color:var(--ink)">Cara kerjanya</h3>
-    <p>Kedua fungsi tidak ditulis ulang. <code>web/bridge.cpp</code> meng-<code>#include</code> <code>main.cpp</code> dan <code>iteratif.cpp</code> apa adanya, lalu dikompilasi dengan Emscripten memakai <code>-O0</code>, sama seperti build Debug Code::Blocks, supaya kompiler tidak mengubah rekursi menjadi loop.</p>
+    <p>Kedua versi tidak ditulis ulang. Rekursif memakai <code>hitung()</code> dan <code>cocok()</code> dari <code>main.cpp</code>, iteratif memakai <code>NaiveStringMatchingIter()</code> dari <code>iteratif.cpp</code>. <code>web/bridge.cpp</code> meng-<code>#include</code> <code>main.cpp</code> dan <code>iteratif.cpp</code> apa adanya, lalu dikompilasi dengan Emscripten memakai <code>-O0</code>, sama seperti build Debug Code::Blocks, supaya kompiler tidak mengubah rekursi menjadi loop.</p>
     <p>Waktu diukur di dalam C++ dengan <code>std::chrono</code>. Jam browser kasar (0,1–1 ms), jadi tiap pengukuran diulang sampai minimal 40–60 ms lalu dirata-rata. Hasilnya bisa berbeda antar perangkat dan antar percobaan, dan biasanya lebih lambat daripada program <code>.exe</code> native.</p>
-    <p>Baris yang terlalu panjang ditolak untuk mode rekursif (lebih dari 4.000 panggilan bertumpuk) karena stack browser di HP terbatas. Semua baris <code>facebook_combined.txt</code> jauh di bawah batas itu.</p>
+    <p>Baris yang terlalu panjang (sekitar 4.000 karakter ke atas, karena <code>hitung()</code> menumpuk kira-kira satu panggilan per karakter) ditolak untuk mode rekursif karena stack browser di HP terbatas. Semua baris <code>facebook_combined.txt</code> jauh di bawah batas itu.</p>
   </div>
 </footer>
 

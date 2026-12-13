@@ -1,8 +1,8 @@
 # UI web: rekursif vs iteratif
 
 Halaman web (bisa dibuka di HP dan laptop) untuk membandingkan
-`NaiveStringMatching` (rekursif, `main.cpp`) dan `NaiveStringMatchingIter`
-(iteratif, `iteratif.cpp`).
+versi rekursif (`hitung()` + `cocok()` di `main.cpp`) dan versi iteratif
+(`NaiveStringMatchingIter()` di `iteratif.cpp`).
 
 Kode algoritmanya **tidak diubah**. `bridge.cpp` meng-`#include` kedua file itu
 apa adanya, lalu dikompilasi ke WebAssembly (`nsm.js`), jadi yang jalan di
