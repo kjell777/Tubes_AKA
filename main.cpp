@@ -11,12 +11,12 @@ int NaiveStringMatching(string &T, string &P, int i, int j) {
         return 0;
     }
     if (j == m) {
-        return 1 + cari(T, P, i + 1, 0);
+        return 1 + NaiveStringMatching(T, P, i + 1, 0);
     }
     if (T[i + j] != P[j]) {
-        return cari(T, P, i + 1, 0);
+        return NaiveStringMatching(T, P, i + 1, 0);
     }
-    return cari(T, P, i, j + 1);
+    return NaiveStringMatching(T, P, i, j + 1);
 }
 
 int main() {
