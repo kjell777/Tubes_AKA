@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Naive string matching</title>
+<meta name="claude:search" content="Alat untuk membandingkan algoritma Naive String Matching versi rekursif dan iteratif yang ditulis dalam C++ dan dijalankan di browser lewat WebAssembly. Pengguna mengetik pola, memilih jumlah baris data, lalu melihat jumlah kemunculan dan waktu eksekusi kedua versi, plus grafik waktu terhadap ukuran input. Tampilan hijau tua dengan batang perbandingan, grafik garis dan tabel yang bisa disalin.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#00463c">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#00332c">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#ffffff;--ink:#10201c;--muted:#4d5f5a;--line:#e3e9e7;--soft:#f3f6f5;
+  --band:#00463c;--onband:#ffffff;--onband-muted:#b9d3cb;--lime:#e6f5c8;--coral:#ff6f59;
+  --s1:#257de0;--s2:#f47230;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme=light])){
+    color-scheme:dark;
+    --bg:#0d1412;--ink:#e8efe9;--muted:#9fb0aa;--line:#22302c;--soft:#141e1b;
+    --band:#00332c;--onband-muted:#9fc2b8;
+    --s1:#338ced;--s2:#e76624;
+  }
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0d1412;--ink:#e8efe9;--muted:#9fb0aa;--line:#22302c;--soft:#141e1b;
+  --band:#00332c;--onband-muted:#9fc2b8;
+  --s1:#338ced;--s2:#e76624;
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,52px);letter-spacing:-0.01em}
+h2{font-size:clamp(24px,3.6vw,34px)}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--band);color:var(--onband);padding-top:max(clamp(28px,4vw,56px),env(safe-area-inset-top,0px))}
+.sub{color:var(--onband-muted);margin-top:10px;max-width:62ch}
+.grid{display:grid;gap:clamp(24px,4vw,56px);margin-top:clamp(24px,3vw,40px)}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+
+/* form */
+label{display:block;font-weight:600;font-size:15px;margin-bottom:8px}
+.field+.field{margin-top:22px}
+input[type=text]{width:100%;height:52px;font:inherit;font-size:20px;font-weight:600;padding:0 16px;border-radius:12px;border:2px solid transparent;background:var(--lime);color:#0b2a24;outline:none}
+input[type=text]:focus-visible{border-color:var(--coral)}
+.hint{font-size:14px;color:var(--onband-muted);margin-top:8px}
+.hint.err{color:var(--coral)}
+.row{display:flex;align-items:center;gap:12px}
+.row output{font-weight:600;white-space:nowrap}
+input[type=range]{flex:1;height:44px;accent-color:var(--lime);background:transparent;touch-action:pan-y}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button{font:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;border:0;transition:transform 160ms var(--ease-out),background-color 160ms ease,opacity 160ms ease}
+button:active:not(:disabled){transform:scale(0.97)}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button:disabled{cursor:default;opacity:.5}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--onband);font-weight:500}
+.chip[aria-pressed=true]{background:var(--lime);color:#0b2a24}
+.go{margin-top:26px;width:100%;height:54px;border-radius:14px;background:var(--coral);color:#2a0d07;font-weight:600;font-size:17px}
+@media (hover:hover) and (pointer:fine){
+  .chip:hover:not([aria-pressed=true]){background:rgba(255,255,255,.18)}
+  .go:hover:not(:disabled){background:#ff8572}
+  .ghost:hover:not(:disabled){background:var(--line)}
+}
+.data{margin-top:18px;font-size:14px;color:var(--onband-muted);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.file{position:relative;overflow:hidden;color:var(--lime);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;cursor:pointer}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+.file:focus-within{outline:3px solid var(--coral);outline-offset:2px}
+
+/* hasil */
+.finding{font-size:clamp(28px,4.4vw,44px)}
+.finding em{font-style:normal;color:var(--lime)}
+.bars{margin-top:26px;display:grid;gap:18px}
+.bar-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.bar-name{display:flex;align-items:center;gap:8px;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--band)}
+.bar-ms{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;font-size:clamp(28px,4vw,40px);line-height:1}
+.bar-ms small{font-size:16px;font-weight:500;color:var(--onband-muted);margin-left:4px}
+.track{height:14px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+.fill{height:100%;border-radius:0 4px 4px 0;transform-origin:left;transition:transform 300ms var(--ease-out)}
+.meta{font-size:14px;color:var(--onband-muted);margin-top:6px}
+.same{margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16);display:flex;flex-wrap:wrap;gap:6px 24px}
+.same b{font-family:"Inter Tight",Inter,sans-serif;font-size:28px;display:block;line-height:1.1}
+.same span{font-size:14px;color:var(--onband-muted)}
+.warn{color:var(--coral);font-weight:600}
+number-flow{--number-flow-char-height:1em}
+
+/* skala */
+.scale-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px}
+.scale-head p{color:var(--muted);margin-top:8px;max-width:62ch}
+.ghost{min-height:44px;padding:0 18px;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:600;border:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px;font-weight:500;font-size:15px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend .dot{box-shadow:none}
+.chart{height:clamp(260px,42vw,380px);margin-top:10px}
+.progress{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:18px}
+.progress div{height:100%;background:var(--ink);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;border-top:2px solid var(--ink);margin-top:24px;padding-top:16px}
+.figs b{font-family:"Inter Tight",Inter,sans-serif;font-size:30px;display:block;line-height:1.1}
+.figs span{color:var(--muted);font-size:14px}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted)}
+.tip{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.tip div{display:flex;align-items:center;gap:8px}
+.how{border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+.how p{max-width:70ch}
+.how p+p{margin-top:10px}
+.how code{font-size:14px;overflow-wrap:anywhere}
+.boot{color:var(--onband-muted);margin-top:24px}
+@media (prefers-reduced-motion:reduce){.fill,.progress div,button{transition:none}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <h1>Naive string matching</h1>
+    <p class="sub">Versi rekursif (<code>main.cpp</code>) dan iteratif (<code>iteratif.cpp</code>) dijalankan langsung dari kode C++ aslinya lewat WebAssembly.</p>
+    <div id="app"><p class="boot" id="boot">Memuat…</p></div>
+  </div>
+</header>
+<section class="band" id="skala-root"></section>
+<footer class="band how">
+  <div class="wrap">
+    <h3 style="font-size:20px;margin-bottom:12px;color:var(--ink)">Cara kerjanya</h3>
+    <p>Kedua fungsi tidak ditulis ulang. <code>web/bridge.cpp</code> meng-<code>#include</code> <code>main.cpp</code> dan <code>iteratif.cpp</code> apa adanya, lalu dikompilasi dengan Emscripten memakai <code>-O0</code>, sama seperti build Debug Code::Blocks, supaya kompiler tidak mengubah rekursi menjadi loop.</p>
+    <p>Waktu diukur di dalam C++ dengan <code>std::chrono</code>. Jam browser kasar (0,1–1 ms), jadi tiap pengukuran diulang sampai minimal 40–60 ms lalu dirata-rata. Hasilnya bisa berbeda antar perangkat dan antar percobaan, dan biasanya lebih lambat daripada program <code>.exe</code> native.</p>
+    <p>Baris yang terlalu panjang ditolak untuk mode rekursif (lebih dari 4.000 panggilan bertumpuk) karena stack browser di HP terbatas. Semua baris <code>facebook_combined.txt</code> jauh di bawah batas itu.</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prop-types/15.8.1/prop-types.min.js"></script>
+<script src="https://unpkg.com/recharts@2.15.4/umd/Recharts.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+{
+const { useState, useEffect, useRef, useCallback } = React;
+const html = htm.bind(React.createElement);
+const { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, LabelList } = Recharts;
+
+const ALGO = [
+  { mode: 0, key: 'rek', nama: 'Rekursif', warna: 'var(--s1)' },
+  { mode: 1, key: 'iter', nama: 'Iteratif', warna: 'var(--s2)' },
+];
+const fmt = (v, d = 0) => (v ?? 0).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+const msDigits = (v) => (v >= 100 ? 0 : v >= 10 ? 1 : 2);
+
+const simpan = (k, v) => { try { localStorage.setItem('nsm-' + k, JSON.stringify(v)); } catch (e) {} };
+const ambil = (k, d) => { try { const v = localStorage.getItem('nsm-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+
+// ---------- worker ----------
+const worker = new Worker('worker.js');
+let nextId = 1;
+const menunggu = new Map();
+worker.onmessage = (e) => { const f = menunggu.get(e.data.id); if (f) { menunggu.delete(e.data.id); f(e.data); } };
+const kirim = (pesan) => new Promise((res) => { const id = nextId++; menunggu.set(id, res); worker.postMessage({ ...pesan, id }); });
+
+// ---------- NumberFlow (opsional) ----------
+let nfSiap = false;
+const nfListeners = new Set();
+import('https://cdn.jsdelivr.net/npm/number-flow@0.6.2/+esm')
+  .then(() => { nfSiap = true; nfListeners.forEach((f) => f()); })
+  .catch(() => {});
+
+function Angka({ v, d = 0 }) {
+  const [siap, setSiap] = useState(nfSiap);
+  const ref = useRef(null);
+  useEffect(() => { if (!siap) { const f = () => setSiap(true); nfListeners.add(f); return () => nfListeners.delete(f); } }, [siap]);
+  useEffect(() => {
+    const el = ref.current;
+    if (siap && el && el.update) {
+      el.locales = 'id-ID';
+      el.format = { minimumFractionDigits: d, maximumFractionDigits: d };
+      el.update(v);
+    }
+  }, [siap, v, d]);
+  return siap ? html`<number-flow ref=${ref}></number-flow>` : html`<span>${fmt(v, d)}</span>`;
+}
+
+// ---------- data ----------
+async function unduhData(onProgress) {
+  for (const url of ['facebook_combined.txt', '../facebook_combined.txt']) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      const reader = r.body.getReader();
+      const potongan = []; let bytes = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        potongan.push(value); bytes += value.length; onProgress(bytes);
+      }
+      return { nama: 'facebook_combined.txt', teks: new TextDecoder().decode(await new Blob(potongan).arrayBuffer()) };
+    } catch (e) {}
+  }
+  throw new Error('facebook_combined.txt tidak ditemukan');
+}
+
+function ukuranSkala(N) {
+  const s = [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 1].map((f) => Math.max(1, Math.round(N * f)));
+  return [...new Set(s)];
+}
+
+// ---------- komponen ----------
+function Bar({ a, hasil, maks }) {
+  const h = hasil && hasil[a.key];
+  const skala = h && !h.terlaluDalam && maks > 0 ? h.ms / maks : 0;
+  return html`
+    <div>
+      <div class="bar-head">
+        <span class="bar-name"><span class="dot" style=${{ background: a.warna }}></span>${a.nama}</span>
+        <span class="bar-ms">${h && !h.terlaluDalam
+          ? html`<${Angka} v=${h.ms} d=${msDigits(h.ms)} /><small>ms</small>`
+          : html`<small>${h ? '' : '–'}</small>`}</span>
+      </div>
+      <div class="track"><div class="fill" style=${{ background: a.warna, transform: `scaleX(${skala})` }}></div></div>
+      <p class="meta">${h
+        ? h.terlaluDalam
+          ? html`<span class="warn">Ada baris terlalu panjang untuk rekursi (batas 4.000 panggilan).</span>`
+          : `${fmt(h.total)} kemunculan · rata-rata dari ${fmt(h.ulang)} kali jalan`
+        : 'Belum dijalankan'}</p>
+    </div>`;
+}
+
+function Temuan({ hasil, pola, nBaris }) {
+  if (!hasil) return html`<h2 class="finding">Ketik pola lalu jalankan</h2>`;
+  const r = hasil.rek, i = hasil.iter;
+  if (r.terlaluDalam) return html`<h2 class="finding">Iteratif: <em>${fmt(i.ms, msDigits(i.ms))} ms</em></h2>`;
+  const rasio = r.ms / i.ms;
+  if (Math.abs(rasio - 1) < 0.05) return html`<h2 class="finding">Rekursif dan iteratif <em>hampir sama cepat</em></h2>`;
+  return rasio > 1
+    ? html`<h2 class="finding">Iteratif <em>${fmt(rasio, 1)}× lebih cepat</em> dari rekursif</h2>`
+    : html`<h2 class="finding">Rekursif <em>${fmt(1 / rasio, 1)}× lebih cepat</em> dari iteratif</h2>`;
+}
+
+function App() {
+  const [status, setStatus] = useState('Memuat program C++…');
+  const [data, setData] = useState(null); // {nama, baris}
+  const [pola, setPola] = useState(() => ambil('pola', '107'));
+  const [nBaris, setNBaris] = useState(() => ambil('nBaris', 0));
+  const [hasil, setHasil] = useState(null);
+  const [polaHasil, setPolaHasil] = useState('');
+  const [jalan, setJalan] = useState(false);
+  const [skala, setSkala] = useState({ titik: [], progres: 0, total: 0, pola: '' });
+  const [salin, setSalin] = useState('');
+  const sibuk = useRef(false);
+
+  const N = data ? data.baris : 0;
+  const n = Math.min(nBaris > 0 ? nBaris : N, N);
+
+  useEffect(() => { simpan('pola', pola); }, [pola]);
+  useEffect(() => { simpan('nBaris', nBaris); }, [nBaris]);
+
+  const jalankanSatu = useCallback(async (p, nb) => {
+    const out = {};
+    for (const a of ALGO) {
+      const r = await kirim({ tipe: 'jalankan', mode: a.mode, pola: p, nBaris: nb, minMs: 60 });
+      out[a.key] = r.ok ? r : { terlaluDalam: true, galat: r.pesan };
+    }
+    return out;
+  }, []);
+
+  const ukurSkala = useCallback(async (p, total) => {
+    const ukuran = ukuranSkala(total);
+    const titik = [];
+    setSkala({ titik: [], progres: 0, total: ukuran.length * 2, pola: p });
+    let k = 0;
+    for (const nb of ukuran) {
+      const baris = { n: nb };
+      for (const a of ALGO) {
+        const r = await kirim({ tipe: 'jalankan', mode: a.mode, pola: p, nBaris: nb, minMs: 40 });
+        baris[a.key] = r.ok && !r.terlaluDalam ? r.ms : null;
+        k++;
+        setSkala((s) => ({ ...s, progres: k }));
+      }
+      titik.push(baris);
+      setSkala((s) => ({ ...s, titik: [...titik] }));
+    }
+  }, []);
+
+  const mulai = useCallback(async (p, nb, total, ikutSkala = true) => {
+    if (sibuk.current || !p) return;
+    sibuk.current = true; setJalan(true);
+    try {
+      const h = await jalankanSatu(p, nb);
+      setHasil(h); setPolaHasil(p);
+      if (ikutSkala) await ukurSkala(p, total);
+    } finally { sibuk.current = false; setJalan(false); }
+  }, [jalankanSatu, ukurSkala]);
+
+  const pasangData = useCallback(async (nama, teks, p, nb) => {
+    setStatus('Memecah data menjadi baris…');
+    const r = await kirim({ tipe: 'muat', teks });
+    setData({ nama, baris: r.baris });
+    setStatus('');
+    const total = r.baris;
+    await mulai(p, Math.min(nb > 0 ? nb : total, total), total);
+  }, [mulai]);
+
+  useEffect(() => {
+    document.getElementById('boot')?.remove();
+    unduhData((b) => setStatus(`Mengunduh data… ${fmt(b / 1024)} KB`))
+      .then(({ nama, teks }) => pasangData(nama, teks, pola, nBaris))
+      .catch((e) => setStatus(e.message + '. Pilih file .txt sendiri di bawah.'));
+  }, []);
+
+  const gantiFile = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const teks = await f.text();
+    setNBaris(0); setHasil(null);
+    await pasangData(f.name, teks, pola, 0);
+  };
+
+  const polaKosong = pola.length === 0;
+  const maks = hasil ? Math.max(...ALGO.map((a) => (hasil[a.key].terlaluDalam ? 0 : hasil[a.key].ms))) : 0;
+  const chips = N ? [...new Set([1000, 10000, 50000].filter((v) => v < N))] : [];
+
+  const form = html`
+    <form onSubmit=${(e) => { e.preventDefault(); mulai(pola, n, N); }}>
+      <div class="field">
+        <label for="pola">Pola yang dicari</label>
+        <input id="pola" type="text" value=${pola} autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"
+          onInput=${(e) => setPola(e.target.value)} />
+        <p class=${'hint' + (polaKosong ? ' err' : '')}>${polaKosong
+          ? 'Pola tidak boleh kosong.'
+          : pola.includes(' ')
+            ? 'Spasi ikut dicari. Di program konsol, cin >> berhenti di spasi.'
+            : 'Contoh: 107, 0 1, 3437'}</p>
+      </div>
+      <div class="field">
+        <label for="baris">Jumlah baris data</label>
+        <div class="row">
+          <input id="baris" type="range" min="1" max=${N || 1} step="1" value=${n || 1} disabled=${!N}
+            onInput=${(e) => setNBaris(+e.target.value >= N ? 0 : +e.target.value)} />
+          <output for="baris">${N ? fmt(n) : '–'}</output>
+        </div>
+        <div class="chips">
+          ${chips.map((v) => html`<button type="button" key=${v} class="chip" aria-pressed=${n === v} onClick=${() => setNBaris(v)}>${fmt(v)}</button>`)}
+          <button type="button" class="chip" aria-pressed=${!!N && n === N} disabled=${!N} onClick=${() => setNBaris(0)}>Semua</button>
+        </div>
+      </div>
+      <button class="go" type="submit" disabled=${!N || polaKosong || jalan}>${jalan ? 'Mengukur…' : 'Jalankan keduanya'}</button>
+      <div class="data">
+        <span>${status || (data ? `${data.nama} · ${fmt(N)} baris` : '')}</span>
+        <label class="file">Pakai file .txt lain<input type="file" accept=".txt,text/plain" onChange=${gantiFile} /></label>
+      </div>
+    </form>`;
+
+  const kanan = html`
+    <div aria-live="polite">
+      <${Temuan} hasil=${hasil} pola=${polaHasil} nBaris=${n} />
+      <div class="bars">${ALGO.map((a) => html`<${Bar} key=${a.key} a=${a} hasil=${hasil} maks=${maks} />`)}</div>
+      ${hasil && !hasil.rek.terlaluDalam && html`
+        <div class="same">
+          <div><b><${Angka} v=${hasil.iter.total} /></b><span>kemunculan “${polaHasil}”</span></div>
+          <div>${hasil.rek.total === hasil.iter.total
+            ? html`<b>Sama</b><span>hasil kedua versi</span>`
+            : html`<b class="warn">Beda</b><span>rekursif ${fmt(hasil.rek.total)}, iteratif ${fmt(hasil.iter.total)}</span>`}</div>
+        </div>`}
+    </div>`;
+
+  return html`
+    <div class="grid">${form}${kanan}</div>
+    ${ReactDOM.createPortal(html`<${Skala} skala=${skala} jalan=${jalan} ulang=${() => mulai(pola, n, N)} salin=${salin} setSalin=${setSalin} />`, document.getElementById('skala-root'))}`;
+}
+
+function Tip({ active, payload, label }) {
+  if (!active || !payload || !payload.length) return null;
+  return html`<div class="tip">
+    <strong>${fmt(label)} baris</strong>
+    ${payload.map((p) => html`<div key=${p.dataKey}><span class="dot" style=${{ background: p.color, boxShadow: 'none' }}></span>${p.name}: ${fmt(p.value, msDigits(p.value))} ms</div>`)}
+  </div>`;
+}
+
+function Skala({ skala, jalan, ulang, salin, setSalin }) {
+  const { titik, progres, total, pola } = skala;
+  const lengkap = titik.filter((t) => t.rek != null && t.iter != null);
+  const rasio = lengkap.length ? lengkap.reduce((s, t) => s + t.rek / t.iter, 0) / lengkap.length : null;
+  const akhir = titik[titik.length - 1];
+  const sedang = total > 0 && progres < total;
+
+  const salinTabel = async () => {
+    const tsv = ['Jumlah baris\tRekursif (ms)\tIteratif (ms)\tRasio rekursif/iteratif']
+      .concat(titik.map((t) => [t.n, t.rek != null ? fmt(t.rek, 3) : '-', t.iter != null ? fmt(t.iter, 3) : '-', t.rek != null && t.iter ? fmt(t.rek / t.iter, 2) : '-'].join('\t')))
+      .join('\n');
+    try { await navigator.clipboard.writeText(tsv); setSalin('Tersalin. Bisa langsung ditempel ke Excel atau Word.'); }
+    catch (e) { setSalin('Browser menolak menyalin. Blok tabelnya lalu salin manual.'); }
+    setTimeout(() => setSalin(''), 3000);
+  };
+
+  const labelAkhir = (key, nama) => (props) => {
+    const { x, y, index } = props;
+    if (index !== titik.length - 1 || x == null) return null;
+    return React.createElement('text', { x: x - 8, y: y + (key === 'rek' ? -12 : 20), textAnchor: 'end', fill: 'var(--ink)', fontSize: 13, fontWeight: 600 }, nama);
+  };
+
+  return html`
+    <div class="wrap">
+      <div class="scale-head">
+        <div>
+          <h2>${rasio == null
+            ? 'Waktu terhadap jumlah baris'
+            : rasio >= 1
+              ? `Rata-rata rekursif ${fmt(rasio, 1)}× lebih lambat di semua ukuran`
+              : `Rata-rata rekursif ${fmt(1 / rasio, 1)}× lebih cepat di semua ukuran`}</h2>
+          <p>Pola “${pola || '–'}” diukur pada ${titik.length || ukuranSkala(1).length} ukuran data, dari 1% sampai seluruh baris.</p>
+        </div>
+        <button class="ghost" type="button" disabled=${jalan} onClick=${ulang}>${jalan ? 'Mengukur…' : 'Ukur ulang'}</button>
+      </div>
+      ${sedang && html`<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${progres}><div style=${{ transform: `scaleX(${progres / total})` }}></div></div>`}
+      <div class="legend">${ALGO.map((a) => html`<span key=${a.key}><span class="dot" style=${{ background: a.warna }}></span>${a.nama}</span>`)}</div>
+      <div class="chart">
+        <${ResponsiveContainer} width="100%" height="100%">
+          <${LineChart} data=${titik} margin=${{ top: 16, right: 16, bottom: 8, left: 0 }}>
+            <${CartesianGrid} vertical=${false} stroke="var(--line)" />
+            <${XAxis} dataKey="n" type="number" domain=${[0, 'dataMax']} tickFormatter=${(v) => fmt(v)} stroke="var(--muted)" tick=${{ fill: 'var(--muted)', fontSize: 13 }} tickLine=${false} axisLine=${{ stroke: 'var(--line)' }} />
+            <${YAxis} width=${52} tickFormatter=${(v) => fmt(v, v < 10 ? 1 : 0)} stroke="var(--muted)" tick=${{ fill: 'var(--muted)', fontSize: 13 }} tickLine=${false} axisLine=${false} unit=" ms" />
+            <${Tooltip} content=${html`<${Tip} />`} cursor=${{ stroke: 'var(--muted)', strokeDasharray: '3 3' }} />
+            ${ALGO.map((a) => html`
+              <${Line} key=${a.key} type="linear" dataKey=${a.key} name=${a.nama} stroke=${a.warna} strokeWidth=${2}
+                dot=${{ r: 4, fill: a.warna, stroke: 'var(--bg)', strokeWidth: 2 }} activeDot=${{ r: 6, stroke: 'var(--bg)', strokeWidth: 2 }}
+                isAnimationActive=${false} connectNulls=${true}>
+                <${LabelList} content=${labelAkhir(a.key, a.nama)} />
+              <//>`)}
+          <//>
+        <//>
+      </div>
+      <p style=${{ color: 'var(--muted)', fontSize: 14, textAlign: 'center' }}>Jumlah baris (sumbu datar) · waktu rata-rata per jalan (sumbu tegak)</p>
+      ${akhir && akhir.rek != null && akhir.iter != null && html`
+        <div class="figs">
+          <div><b>${fmt(akhir.n)}</b><span>baris pada ukuran terbesar</span></div>
+          <div><b style=${{ color: 'var(--s1)' }}>${fmt(akhir.rek, msDigits(akhir.rek))} ms</b><span>rekursif</span></div>
+          <div><b style=${{ color: 'var(--s2)' }}>${fmt(akhir.iter, msDigits(akhir.iter))} ms</b><span>iteratif</span></div>
+          <div><b>${fmt(akhir.rek - akhir.iter, msDigits(Math.abs(akhir.rek - akhir.iter)))} ms</b><span>selisih rekursif − iteratif</span></div>
+        </div>`}
+      <details>
+        <summary>Tabel hasil pengukuran</summary>
+        <div style=${{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', alignItems: 'center', marginTop: 8 }}>
+          <button class="ghost" type="button" disabled=${!titik.length} onClick=${salinTabel}>Salin tabel</button>
+          <span style=${{ color: 'var(--muted)', fontSize: 14 }}>${salin}</span>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Jumlah baris</th><th>Rekursif (ms)</th><th>Iteratif (ms)</th><th>Rasio</th></tr></thead>
+            <tbody>${titik.map((t) => html`<tr key=${t.n}>
+              <td>${fmt(t.n)}</td>
+              <td>${t.rek != null ? fmt(t.rek, 3) : '–'}</td>
+              <td>${t.iter != null ? fmt(t.iter, 3) : '–'}</td>
+              <td>${t.rek != null && t.iter ? fmt(t.rek / t.iter, 2) + '×' : '–'}</td>
+            </tr>`)}</tbody>
+          </table>
+        </div>
+      </details>
+    </div>`;
+}
+
+ReactDOM.createRoot(document.getElementById('app')).render(html`<${App} />`);
+}
+</script>
+</body>
+</html>
